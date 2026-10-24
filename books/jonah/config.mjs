@@ -29,7 +29,7 @@ export const INLINE_IMAGES = {
     { after: 8, before: 9, file: `${INLINE_DIR}/32_Jon_01_04_RG.webp` },
     { after: 15, before: 16, file: `${INLINE_DIR}/p3_Jon_01_05_RG.webp` },
   ],
-  2: [{ after: 6, before: 7, file: `${INLINE_DIR}/p5_Jon_01_06_RG.webp` }],
+  2: [{ after: 9, before: 10, file: `${INLINE_DIR}/p5_Jon_01_06_RG.webp` }], // John (Oct 2026): after v9 (was v6)
   3: [{ after: 7, before: 8, file: `${INLINE_DIR}/p7_Jon_03_02_RG.webp` }],
   4: [
     { after: 6, before: 7, file: `${INLINE_DIR}/p8_Jon_04_02_RG.webp` },

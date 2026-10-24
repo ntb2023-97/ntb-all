@@ -29,11 +29,8 @@ function diff(a, b, p = '') {
   }
   return a === b ? [] : [`${p}: ${JSON.stringify(a)?.slice(0, 80)} vs ${JSON.stringify(b)?.slice(0, 80)}`];
 }
-// Known, intended differences (the new output is the correct one).
-//  - Jonah Chinese 3:5: the old ntb-jonah parser leaked the footnote
-//    "\f - \fr 3:5 \ft 或译：披上麻布\f*" into the verse text ("…穿麻衣-3:5或译：披上麻布。").
-//    Esther's parser (used here) strips it, as it already did for Ruth and Esther.
-const KNOWN = new Set(['jonah:chapter-3.blocks[4].cmn']);
+// Known, intended differences between old and new output (none right now; add 'code:path' entries).
+const KNOWN = new Set([]);
 const load = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 let bad = 0;
 for (const [code, repo] of Object.entries(REPOS)) {
