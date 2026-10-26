@@ -141,3 +141,32 @@ dagger wrapping, etc.). Carry those rules into this repo's own CLAUDE.md.
 - Wordproject written permission (Chinese audio for all 66 books): email drafted.
 - Which book is "current" on first launch (suggest Esther, the newest).
 - John hasn't reviewed #24–34, footnotes or Chinese audio; those carry over as-is.
+
+## Handoff — Oct 25, 2026 (stopped mid-task; resume here)
+**In progress: "a shad must never start a line" (John, said in conversation; not in the sheets).**
+- Root causes found (measured, not guessed): (1) the justification stretch space after a tsheg sat
+  between a tsheg and its shad ("ཤིང་།"); (2) the source has a plain space before/between shads
+  ("སོ། །", "གོ །") and those spaces were line-break points; (3) in real WebKit a shad is
+  "break after", so even a no-break space did not hold.
+- Fix (same code in ntb-all, ntb-jonah, ntb-ruth, Esther `src/pages/index.astro`): `TSHEG_RE` skips a
+  tsheg before a shad; `formatTibetanShads()` now wraps each shad cluster + the last syllable (and any
+  space before it, as NBSP) in one `white-space:nowrap` span (see `SHAD_CLUSTER_RE`).
+- Verified: Chrome matrix 0 cases (was 143); real WebKit via Playwright 0 cases at 320/375/402/448 ×
+  sm/md/xl (old code: 51 at 402). `scripts/test-shad-wrap.mjs` (new, uncommitted) re-runs this.
+- **RESOLVED (Oct 26):** the lone shad on the Simulator was a STALE shell, not a failed fix. On a
+  cache-free load (dev server at http://127.0.0.1:4418) real iOS Safari keeps "དོ། །" together at the
+  end of Ruth 4:3. Cause of the staleness: `registerSW.js` is a plain `register('/sw.js')` and our
+  `src/sw.js` only skipped waiting on a message nothing sends, so every new version WAITED until all
+  app windows closed (days on a phone). Fixed in ntb-all `src/sw.js` (skipWaiting on install + clients.claim
+  on activate), deployed, and re-checked on the live site in the Simulator: the new version arrived and
+  the shad fix shows. (The three old apps have the same service-worker flaw; they are being retired.)
+- **Uncommitted** in all four repos (`ntb-all`, `ntb-jonah`, `ntb-ruth`, `Esther`): the shad change (ntb-all also: sw.js update fix)
+  (`src/pages/index.astro`), plus `ntb-all/scripts/test-shad-wrap.mjs`. ntb-all is already DEPLOYED with it;
+  the three old apps are built locally but not pushed (Netlify deploys on push). Brett has not yet
+  said to commit/push this one.
+
+**Other open items:** switch to ntbgo.app (John adds the domain to Cloudflare / points nameservers; then
+wrangler route, R2 audio custom domain, R2 CORS origins, `PUBLIC_AUDIO_BASE`, astro `site`; keep
+new-tibetan-bible.app as a redirect); one About-page image (John undecided); copyright page + QR code
+(after the domain); John still reviewing each book's illustrations; Genesis and John books next.
+

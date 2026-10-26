@@ -4,9 +4,14 @@ import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 import { RangeRequestsPlugin } from 'workbox-range-requests';
 
-// registerType: 'autoUpdate' (astro.config.mjs) posts this message from
-// registerSW.js once a new SW has installed, so it activates immediately
-// instead of waiting for every tab to close.
+// Take over as soon as a new version has installed. registerSW.js (the script the PWA plugin
+// injects) is a plain register('/sw.js') with no update handling, so without this a new
+// version WAITS until every tab/home-screen window of the app is closed — on a phone that can
+// be days, and readers kept seeing the previous deploy (found on the iOS Simulator: a shad fix
+// that was live for 20+ minutes still wasn't running). The page that is already open keeps its
+// loaded script; the very next load gets the new shell.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

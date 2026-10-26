@@ -84,3 +84,15 @@ Never hand-edit `public/data/*.json`; edit the source/config and run `npm run ge
 - Per-book About copy, redirects from the three old apps (incl. yohna.app), audio for more books via wrangler is slow —
   use rclone with an R2 access key for bulk uploads. Move repo/R2/DNS under John's Cloudflare account when he is ready.
 - `ntb-jonah`'s live Chinese 3:5 still shows a stray footnote fragment (fixed here only).
+
+## Shads never start a line (John's rule) — and service-worker updates
+- `formatTibetanShads()` in index.astro wraps every shad cluster together with the last syllable before it
+  (and any space before it, as a no-break space) in one `white-space:nowrap` span; `TSHEG_RE` does not add a
+  stretch space between a tsheg and its shad. A no-break space alone is NOT enough: in WebKit a shad is
+  "break after". Regression test: `scripts/test-shad-wrap.mjs` (real WebKit via Playwright; 0 is the goal).
+- `src/sw.js` calls `skipWaiting()` on install and `clients.claim()` on activate. Without that (registerSW.js
+  has no update handling) a new deploy never reaches phones until every app window is closed — cost us a
+  false "the fix doesn't work" in the iOS Simulator. A page already open keeps its old script until its next load.
+- When checking a deploy on the iOS Simulator, load twice; for a cache-free check use the dev server
+  (`npm run dev -- --host 127.0.0.1`, open http://127.0.0.1:4418/ in Simulator Safari).
+
