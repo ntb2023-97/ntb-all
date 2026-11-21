@@ -740,36 +740,49 @@ const {
         function renderAboutContent() {
           if (!aboutContent) return;
           const lang = getTextLang();
+          // John's About text (Jonah list #12a, final copy Nov 2026): each language
+          // follows its own list in the sheet, so the order of lines differs a little
+          // between Tibetan and the other two. The address is plain text (no www) —
+          // ntbgo.app is the app's final domain; the QR code sits under the share line.
           if (lang === 'bo') {
             aboutContent.innerHTML = `
             <h2 class="tibetan" style="text-align:center;font-size:1.5rem;font-weight:700;color:#1c1710;margin:1.5rem 0 1.25rem">རྒྱུན་ཤེས།</h2>
             <div class="tibetan" style="text-align:left;font-size:1.05rem;line-height:2;color:#1c1710">
-              <p>བེད་སྤྱོད་པར་གཞི། 1.0</p>
-              <p>པར་དབང་། (c) 2026 new-tibetan-bible.com</p>
-              <p style="margin-top:1rem">མཉེན་ཆས་འདི་གཞན་ལ་སྤྲོད་རྒྱུ་ཡིན།</p>
-              <p style="margin-top:1rem">དམ་པའི་གསུང་རབ་སྐོར་གྱི་མཉེན་ཆས་གཞན་རྣམས་དང་བོད་འགྱུར་གསར་མ་པར་གཞི་དངོས་སུ་འབྱོར་འདོད་ན། <a href="https://new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">new-tibetan-bible.com</a> ལ་གཟིགས་རོགས།</p>
-              <p style="margin-top:1rem">གལ་ཏེཁྱེད་ཀྱི་བློ་ངོར་དོགས་འདྲིའམ་བསམ་ཚུལ་ཞིག་ཡོད་ན་ང་ཚོར་འབྲེལ་གཏུག་གནང་བར་ཞུ།<br /><a href="mailto:info@new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">info@new-tibetan-bible.com</a></p>
+              <p>ntbgo.app</p>
+              <p>རི་མོ་དང་ལྡན་པའི་བོད་འགྱུར་གསར་མ།</p>
+              <p>མཉེན་ཆས་པར་གཞི། 1.0</p>
+              <p style="margin-top:1rem">མི་གཞན་ལ་སྤྲོད་རོགས།</p>
+              <img src="/icons/qr-ntbgo.png" alt="QR code" width="160" height="160" style="display:block;width:160px;height:160px;margin:.9rem 0 0" />
+              <p style="margin-top:1rem">པར་དབང་འདི་གར་ཡོད། (c) 2026 new-tibetan-bible.com</p>
+              <p style="margin-top:1rem">བོད་འགྱུར་གསར་མའམ་ཡང་ན་དམ་པའི་གསུང་རབ་སྐོར་གྱི་མཉེན་ཆས་གཞན་རྣམས་ལ་ལྟ་འདོད་ན། <a href="https://new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">new-tibetan-bible.com</a> ལ་གཟིགས་རོགས།</p>
+              <p style="margin-top:1rem">དྲི་བ་ཞིག་ཡོད་ན་འབྲེལ་གཏུག་གནང་བར་ཞུ།<br /><a href="mailto:info@new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">info@new-tibetan-bible.com</a></p>
             </div>
           `;
           } else if (lang === 'cmn') {
             aboutContent.innerHTML = `
             <h2 class="chinese" style="text-align:center;font-size:1.5rem;font-weight:700;color:#1c1710;margin:1.5rem 0 1.25rem">关于</h2>
             <div class="chinese" style="text-align:left;font-size:1.05rem;line-height:1.9;color:#1c1710">
-              <p>版本 1.0</p>
-              <p>版权所有 © 2026 new-tibetan-bible.com</p>
-              <p style="margin-top:1rem">本应用程序可自由分享给他人。</p>
-              <p style="margin-top:1rem">如需其他圣经相关软件，以及藏文圣经新译本应用程序本身，请访问 <a href="https://new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">new-tibetan-bible.com</a>。</p>
-              <p style="margin-top:1rem">有任何问题或建议？请通过以下邮箱与我们联系：<br /><a href="mailto:info@new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">info@new-tibetan-bible.com</a></p>
+              <p>ntbgo.app</p>
+              <p>藏文圣经新译本插图版</p>
+              <p>软件版本 1.0</p>
+              <p>版权所有 (c) 2026 new-tibetan-bible.com</p>
+              <p style="margin-top:1rem">请与别人分享</p>
+              <img src="/icons/qr-ntbgo.png" alt="QR code" width="160" height="160" style="display:block;width:160px;height:160px;margin:.9rem 0 0" />
+              <p style="margin-top:1rem">如想浏览更多有关藏文圣经新译本或者其他圣经软件，请看 <a href="https://new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">new-tibetan-bible.com</a></p>
+              <p style="margin-top:1rem">如有问题请联系<br /><a href="mailto:info@new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">info@new-tibetan-bible.com</a></p>
             </div>
           `;
           } else {
             aboutContent.innerHTML = `
             <h2 style="text-align:center;font-size:1.5rem;font-weight:700;color:#1c1710;margin:1.5rem 0 1.25rem">About</h2>
             <div style="text-align:left;font-size:1rem;line-height:1.8;color:#1c1710">
+              <p>ntbgo.app</p>
+              <p>Illustrated New Tibetan Bible</p>
               <p>Version 1.0</p>
               <p>Copyright © 2026 new-tibetan-bible.com</p>
               <p style="margin-top:1rem">This app may be freely shared with others.</p>
-              <p style="margin-top:1rem">For other Scripture-related software, and the New Tibetan Bible app itself, visit <a href="https://new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">new-tibetan-bible.com</a>.</p>
+              <img src="/icons/qr-ntbgo.png" alt="QR code" width="160" height="160" style="display:block;width:160px;height:160px;margin:.9rem 0 0" />
+              <p style="margin-top:1rem">For other Scripture-related software, and the New Tibetan Bible app itself, visit <a href="https://new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">new-tibetan-bible.com</a></p>
               <p style="margin-top:1rem">Questions or feedback?<br /><a href="mailto:info@new-tibetan-bible.com" style="color:#a38a1e;text-decoration:none">info@new-tibetan-bible.com</a></p>
             </div>
           `;

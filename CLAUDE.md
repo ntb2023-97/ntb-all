@@ -87,9 +87,40 @@ Never hand-edit `public/data/*.json`; edit the source/config and run `npm run ge
 
 ## Shads never start a line (John's rule) — and service-worker updates
 - `formatTibetanShads()` in index.astro wraps every shad cluster together with the last syllable before it
-  (and any space before it, as a no-break space) in one `white-space:nowrap` span; `TSHEG_RE` does not add a
-  stretch space between a tsheg and its shad. A no-break space alone is NOT enough: in WebKit a shad is
-  "break after". Regression test: `scripts/test-shad-wrap.mjs` (real WebKit via Playwright; 0 is the goal).
+  (and any space before it, as a no-break space) in one `white-space:nowrap` span. A no-break space alone is NOT
+  enough: in WebKit a shad is "break after". Regression test: `scripts/test-shad-wrap.mjs` (real WebKit via
+  Playwright; 0 is the goal).
+
+## Chinese font subset
+`public/fonts/NotoSansSC-{Regular,Bold}.woff2` are subsets (552 glyphs) of Google's Noto Sans SC, self-hosted because Google
+Fonts is blocked in mainland China. Nov 21 2026: re-subset to add 别 图 插 更 浏 览 (John's new Chinese About text);
+all earlier glyphs and advance widths are unchanged. To add characters again: download `NotoSansSC[wght].ttf` from
+github.com/google/fonts (ofl/notosanssc), `fontTools.varLib.instancer` to wght=400/700, then `fontTools.subset` with
+`--flavor=woff2 --layout-features=*` over (the current cmap + the new characters). A missing glyph fails soft (the
+phone's own CJK font draws it), so check new Chinese copy against the cmap whenever it changes.
+
+## Tibetan line filling (John's tsheg/shad rules, Nov 19 2026 — replaces request #31's justification)
+- **Rules (John, from the Genesis + John print edition):** never stretch after a tsheg (a tsheg is only a place a
+  line may break); the only stretch point is the ordinary space after a single shad (also a shad followed by a
+  verse number) and the space after a ga-final word such as ཞིག, and that gap grows to at most **2.5 spaces**
+  (it was 4); whatever a line still lacks is filled by a tiny even letter-spacing over its characters (shad gaps,
+  double shads, verse numbers and footnote numbers left out); the last line of a paragraph is natural.
+- **Implementation:** `fillTibetanLines()` in index.astro. CSS `text-align: justify` can't cap a gap, so
+  `.tibetan-justify` is left-aligned and the script measures the lines the browser chose, then sets `word-spacing`
+  on `.sg` gap spans (capped at 1.5 extra spaces) and `letter-spacing` on `.sy` syllable spans (capped at
+  `FILL_LS_MAX_EM`). `prepareTibetanBlock()` wraps the syllables/gaps once per block at fill time (the HTML from
+  `formatTibetanShads()` etc. is unchanged); the double-shad spacer spans carry `class="ds"`. It re-runs after
+  every render, on width change (ResizeObserver), font load and text-setting change, and re-measures: a unit
+  whose line count changes is retried at half strength, then left unfilled. The old `justifyTibetanTsheg()` /
+  `.ts` spans are gone — don't bring a stretch space back after a tsheg.
+- John's print layout chooses line breaks over the whole paragraph; the browser breaks greedily, so a web line
+  can lack more than it would in print (the letter-spacing cap leaves such a line a little short).
+- **Four-shad book ending (#36, Oct 20 spec):** shad · 0.10 en · shad · 0.50 en · shad · 0.10 en · shad on one line
+  (`SHAD_SPACE_TENTH`/`SHAD_SPACE_HALF` in `formatTibetanShads()`; measured 1.02px / 5.1px at 20.4px text). Ordinary
+  double shads are still shad · 0.8 en · shad. It replaced the old EM-space version.
+- U+0F0C (non-breaking tsheg, "about 915 times" in John's own files) does not occur in this app's data, so it is
+  not handled; if it ever appears it must allow a break after it except before a shad.
+- Regression test: `scripts/test-line-fill.mjs` (WebKit and Chromium via Playwright; see its header).
 - `src/sw.js` calls `skipWaiting()` on install and `clients.claim()` on activate. Without that (registerSW.js
   has no update handling) a new deploy never reaches phones until every app window is closed — cost us a
   false "the fix doesn't work" in the iOS Simulator. A page already open keeps its old script until its next load.

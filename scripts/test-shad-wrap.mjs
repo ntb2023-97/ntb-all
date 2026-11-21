@@ -53,11 +53,11 @@ async function measure(){
 for(const width of widths) for(const size of sizes) for(const font of fonts) for(const layout of layouts){
   const ctx=await b.newContext({viewport:{width,height:900},serviceWorkers:'block'}); p=await ctx.newPage();
   for(const [book,n] of Object.entries(books)){
-    await p.goto('http://127.0.0.1:4418/',{waitUntil:'networkidle'});
+    await p.goto('http://127.0.0.1:4418/',{waitUntil:'domcontentloaded'});
     await p.evaluate((o)=>{localStorage.setItem('ntb-book',o.book);localStorage.setItem('ntb-text-size',o.size);localStorage.setItem('ntb-font',o.font);localStorage.setItem('ntb-text-layout',o.layout);localStorage.setItem('ntb-text-lang','bo');},{book,size,font,layout});
-    await p.reload({waitUntil:'networkidle'}); await wait(300);
+    await p.reload({waitUntil:'domcontentloaded'}); await p.waitForSelector('#chapter-grid a[data-chapter]',{timeout:20000}); await wait(1200);
     for(let c=1;c<=n;c++){
-      await p.evaluate((c)=>document.querySelector(`#chapter-grid a[data-chapter="${c}"]`)?.click(),c); await wait(200);
+      await p.evaluate((c)=>document.querySelector(`#chapter-grid a[data-chapter="${c}"]`)?.click(),c); await wait(500);
       const m=await measure(); if(!m) continue; lines+=m.nl;
       for(const ctxs of m.bad){ const k=`${book} ch${c} ${ctxs}`; if(!found.has(k)) found.set(k,{width,size,font,layout,n:0}); found.get(k).n++; }
       await p.evaluate(()=>document.getElementById('modal-close')?.click()); await wait(120);

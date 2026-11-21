@@ -319,12 +319,17 @@ import Layout from '../layouts/Layout.astro';
   // breaks across a line; ༎ is deliberately displayed as །+། this way, the
   // JSON source itself is never changed. The one four-shad end-of-book
   // marker (two double-shads separated by a plain space — Jonah 4:11's own
-  // closing line) gets a full EM SPACE (U+2003) between its two halves
-  // instead of a plain space, still nowrap throughout. Must run before the
+  // closing line) is shad · 0.10 en · shad · 0.50 en · shad · 0.10 en · shad
+  // (request #36, see SHAD_SPACE_TENTH below), still nowrap throughout. Must run before the
   // plain double-shad pass below, or that pass would consume each half on
   // its own and leave a plain, unformatted space between them.
-  const SHAD_SPACE_EN = `<span style="font-family:'DejaVu Sans',sans-serif;font-size:80%"> </span>`;
-  const SHAD_SPACE_EM = `<span style="font-family:'DejaVu Sans',sans-serif"> </span>`;
+  const SHAD_SPACE_EN = `<span class="ds" style="font-family:'DejaVu Sans',sans-serif;font-size:80%"> </span>`;
+  // Four-shad book ending (request #36, John's Oct 20 spec): shad · 0.10 en · shad · 0.50 en ·
+  // shad · 0.10 en · shad, kept on one line. The spacer is an EN SPACE (U+2002) scaled the same
+  // way as the 0.8-en one above, so 10% / 50% of the font size = 0.10 / 0.50 en.
+  const SHAD_SPACE_TENTH = `<span class="ds" style="font-family:'DejaVu Sans',sans-serif;font-size:10%">\u2002</span>`;
+  const SHAD_SPACE_HALF = `<span class="ds" style="font-family:'DejaVu Sans',sans-serif;font-size:50%">\u2002</span>`;
+  const FOUR_SHAD_HALF = `།${SHAD_SPACE_TENTH}།`;
   const DOUBLE_SHAD = `།${SHAD_SPACE_EN}།`;
 
   // A shad must never start a line (John's rule): it stays bound to the last word before it.
@@ -338,7 +343,7 @@ import Layout from '../layouts/Layout.astro';
   //   "།"        single shad       -> unchanged
   //   "།།" / "༎" double shad       -> two shads + 0.8-en space (John's rule, #32)
   //   "། །"      shad, space, shad -> kept as written, but with a no-break space
-  //   "(།།|༎) (།།|༎)" the four-shad book ending -> double + EM space + double
+  //   "(།།|༎) (།།|༎)" the four-shad book ending -> shad .10en shad .50en shad .10en shad (#36)
   // The syllable captured is just the last one (up to its tsheg), never the whole clause, so
   // normal wrapping between words is untouched; { } are excluded so a {{fn:N}} marker is never
   // swallowed (withFootnoteCallers() glues † to its own syllable).
@@ -348,37 +353,205 @@ import Layout from '../layouts/Layout.astro';
       const groups = cluster.split(/[ \t]+/);
       const isDouble = (g: string) => g === '།།' || g === '༎';
       let out = '';
+      const four = groups.length === 2 && groups.every(isDouble); // the book ending
       groups.forEach((g, i) => {
-        if (i > 0) out += isDouble(groups[i - 1]) && isDouble(g) ? SHAD_SPACE_EM : '\u00A0';
-        out += isDouble(g) ? DOUBLE_SHAD : g;
+        if (i > 0) out += four ? SHAD_SPACE_HALF : '\u00A0';
+        out += isDouble(g) ? (four ? FOUR_SHAD_HALF : DOUBLE_SHAD) : g;
       });
       return `<span style="white-space:nowrap">${syl ?? ''}${gap ? '\u00A0' : ''}${out}</span>`;
     });
   }
 
-  // PROTOTYPE, request #31 — full right-margin justification, per the
-  // in-country team's standard Tibetan book-publishing rules (justified
-  // body text, straight right margin of tsheg dots). The source text's own
-  // literal spaces are the only natural justification points a browser's
-  // text-align:justify sees by default; Tibetan print typesetting instead
-  // stretches evenly at *every* syllable-separating tsheg. This inserts a
-  // synthetic U+0020 right after each tsheg (skipped where a real space
-  // already follows, to avoid stacking two stretch points back to back),
-  // wrapped in <span class="ts"> — CSS gives that span a negative
-  // word-spacing equal to Monlam's own space-glyph advance (see .ts in
-  // global.css), so the space's resting width is zero but it still counts
-  // as a real stretch point to the browser's justify algorithm. Needs
-  // `.tibetan-justify` (text-align:justify) on the containing block to do
-  // anything — see global.css. Untested outside this prototype pass:
-  // verify on real mobile Safari (not just desktop Chromium) before
-  // deciding whether to keep it, per Brett.
-  // Skipped before a footnote marker (the † stays glued to its syllable) and before a shad:
-  // a stretch space between a tsheg and its shad ("ཤིང་།") is a break point that let the shad wrap
-  // alone onto the next line.
-  const TSHEG_RE = /་(?!\s|\{\{fn:|[།༎])/g;
+  // Tibetan line filling — John's rules (email of Nov 19, 2026, from the book typesetting for
+  // the Genesis + John print edition; they replace the first prototype of request #31, which
+  // stretched at every tsheg):
+  //   - NEVER stretch after a tsheg. A tsheg is only a place a line may break (the browser
+  //     already breaks after one; nothing is added).
+  //   - The only place a line stretches is the ordinary space after a single shad (also a shad
+  //     followed by a verse number), and the space after a ga-final word such as ཞིག. That gap
+  //     grows from 1 space to at most 2.5 spaces (GAP_MAX_EXTRA = the 1.5 extra).
+  //   - Whatever a line still lacks is filled with a tiny, even letter-spacing across its
+  //     characters. Shad gaps, double shads, verse numbers and footnote numbers are left out.
+  //   - The last line of a paragraph (or of each poetry line) is set naturally.
+  // CSS justification can't cap a gap, so this measures the lines the browser chose (text-align
+  // is left) and sets word-spacing on the gaps and letter-spacing on the syllables line by line.
+  // It is render-time only (the data is never changed) and re-runs when the width, font or text
+  // settings change. John's print layout also picks line breaks across the whole paragraph; the
+  // browser breaks greedily, so a line can lack more than it would in print.
+  const GAP_MAX_EXTRA = 1.5;   // extra space-widths on top of the normal 1 (2.5 in total)
+  const FILL_SAFETY = 0.75;    // px kept free at the right edge so rounding never wraps a line
+  const FILL_LS_MAX_EM = 0.15; // never letter-space more than this; a very short line stays ragged
+                               // (measured: 98.6% of lines need <= 0.10em, the rest are rare)
+  const NO_FILL = '.verse-num, .fn-caller, .ds';
+  const DOUBLE_BEFORE = new Set(['།', '༎', ' ', ' ']);
 
-  function justifyTibetanTsheg(text: string): string {
-    return text.replace(TSHEG_RE, '་<span class="ts"> </span>');
+  // Wraps every syllable in <span class="sy"> and every stretchable space in <span class="sg">
+  // (once per block). Whitespace that isn't a gap stays a plain text node, so a span never
+  // contains a break opportunity and always measures as a single line.
+  function prepareTibetanBlock(block: HTMLElement) {
+    if (block.dataset.fillReady) return;
+    block.dataset.fillReady = '1';
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
+    let p1 = '';
+    let p2 = '';
+    const isWs = (c: string) => c === ' ' || c === ' ' || c === '\n' || c === '\t' || c === '\r';
+    for (const node of nodes) {
+      const text = node.data;
+      const skip = !!node.parentElement?.closest(NO_FILL);
+      if (skip) {
+        for (const c of text) if (!isWs(c)) { p2 = p1; p1 = c; }
+        continue;
+      }
+      const frag = document.createDocumentFragment();
+      let buf = '';
+      let ws = '';
+      let touched = false;
+      const emitBuf = () => {
+        if (!buf) return;
+        const sy = document.createElement('span');
+        sy.className = 'sy';
+        sy.textContent = buf;
+        frag.appendChild(sy);
+        buf = '';
+        touched = true;
+      };
+      const emitWs = () => { if (ws) { frag.appendChild(document.createTextNode(ws)); ws = ''; } };
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (isWs(c)) {
+          emitBuf();
+          const next = text[i + 1];
+          const gap = (c === ' ' || c === ' ') &&
+            ((p1 === '།' && !DOUBLE_BEFORE.has(p2) && next !== '།' && next !== '༎') || p1 === 'ག');
+          if (gap) {
+            emitWs();
+            const sg = document.createElement('span');
+            sg.className = 'sg';
+            sg.textContent = c;
+            frag.appendChild(sg);
+            touched = true;
+          } else ws += c;
+        } else {
+          emitWs();
+          buf += c;
+          p2 = p1; p1 = c;
+          if (c === '་') emitBuf();
+        }
+      }
+      emitBuf();
+      emitWs();
+      if (touched) node.replaceWith(frag);
+    }
+  }
+
+  type FillItem = { el: HTMLElement; kind: 'sy' | 'sg' | 'x'; l: number; r: number; cy: number };
+  type FillLine = { items: FillItem[]; right: number };
+  type FillMeasure = { lines: FillLine[]; width: number; lh: number; fs: number };
+
+  function measureTibetanUnit(unit: HTMLElement): FillMeasure {
+    const ur = unit.getBoundingClientRect();
+    const scale = unit.offsetWidth ? ur.width / unit.offsetWidth : 1;
+    const cs = getComputedStyle(unit);
+    const padL = parseFloat(cs.paddingLeft) || 0;
+    const padR = parseFloat(cs.paddingRight) || 0;
+    const bl = parseFloat(cs.borderLeftWidth) || 0;
+    const left = ur.left + (bl + padL) * scale;
+    const width = unit.clientWidth - padL - padR;
+    const fs = parseFloat(cs.fontSize) || 20;
+    const lh = parseFloat(cs.lineHeight) || fs * 1.9;
+    const items: FillItem[] = [];
+    unit.querySelectorAll<HTMLElement>('.sy, .sg, .verse-num, .fn-caller, .ds').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.height === 0) return; // collapsed trailing space
+      items.push({
+        el,
+        kind: el.classList.contains('sg') ? 'sg' : el.classList.contains('sy') ? 'sy' : 'x',
+        l: (r.left - left) / scale,
+        r: (r.right - left) / scale,
+        cy: (r.top + r.bottom) / 2 / scale,
+      });
+    });
+    const lines: FillLine[] = [];
+    let cur: FillItem[] = [];
+    let cy0 = 0;
+    const push = () => {
+      if (!cur.length) return;
+      const vis = cur.filter((i) => i.kind !== 'sg');
+      lines.push({ items: cur, right: vis.length ? Math.max(...vis.map((i) => i.r)) : 0 });
+    };
+    for (const it of items) {
+      if (cur.length && Math.abs(it.cy - cy0) > lh * 0.6) { push(); cur = []; }
+      if (!cur.length) cy0 = it.cy;
+      cur.push(it);
+    }
+    push();
+    return { lines, width, lh, fs };
+  }
+
+  const clusterCount = (t: string) => t.replace(/\p{M}/gu, '').length;
+
+  type FillPlan = { lines: { idx: number; cap: number; gaps: HTMLElement[]; sys: HTMLElement[]; extra: number; ls: number; chars: number; target: number }[]; nLines: number };
+
+  function planTibetanUnit(m: FillMeasure): FillPlan {
+    const plan: FillPlan = { lines: [], nLines: m.lines.length };
+    const fs = m.fs;
+    m.lines.forEach((line, idx) => {
+      if (idx === m.lines.length - 1) return; // last line: natural
+      const target = m.width - FILL_SAFETY;
+      const slack = target - line.right;
+      if (slack < 0.4) return;
+      const gaps = line.items.filter((i) => i.kind === 'sg' && i.r < line.right - 0.5 && i.r - i.l > 1);
+      const sys = line.items.filter((i) => i.kind === 'sy');
+      const chars = sys.reduce((a, i) => a + clusterCount(i.el.textContent ?? ''), 0);
+      const spaceW = gaps.length ? Math.min(...gaps.map((g) => g.r - g.l)) : 0;
+      const extra = gaps.length ? Math.min(slack / gaps.length, GAP_MAX_EXTRA * spaceW) : 0;
+      const rest = slack - extra * gaps.length;
+      const ls = chars ? Math.min(rest / chars, FILL_LS_MAX_EM * fs) : 0;
+      plan.lines.push({ idx, cap: FILL_LS_MAX_EM * fs, gaps: gaps.map((g) => g.el), sys: sys.map((i) => i.el), extra, ls, chars, target });
+    });
+    return plan;
+  }
+
+  function applyTibetanPlan(plan: FillPlan, factor = 1) {
+    for (const l of plan.lines) {
+      for (const g of l.gaps) g.style.wordSpacing = l.extra * factor + 'px';
+      for (const sy of l.sys) sy.style.letterSpacing = l.ls * factor + 'px';
+    }
+  }
+
+  function clearTibetanPlan(unit: HTMLElement) {
+    unit.querySelectorAll<HTMLElement>('.sy, .sg').forEach((e) => { e.style.letterSpacing = ''; e.style.wordSpacing = ''; });
+  }
+
+  function fillTibetanLines(root: HTMLElement) {
+    const blocks = Array.from(root.querySelectorAll<HTMLElement>('.tibetan-justify'));
+    if (!blocks.length) return;
+    blocks.forEach(prepareTibetanBlock);
+    const units: HTMLElement[] = [];
+    for (const b of blocks) {
+      const divs = Array.from(b.querySelectorAll<HTMLElement>(':scope > div'));
+      if (divs.length) units.push(...divs); else units.push(b);
+    }
+    units.forEach(clearTibetanPlan);
+    // Phase 1: measure everything the browser laid out, plan, then apply.
+    const plans = units.map((u) => planTibetanUnit(measureTibetanUnit(u)));
+    plans.forEach((pl) => applyTibetanPlan(pl));
+    // Phase 2: check no line wrapped differently, and trim any rounding residue.
+    const checks = units.map((u) => measureTibetanUnit(u));
+    checks.forEach((m, i) => {
+      const pl = plans[i];
+      if (m.lines.length !== pl.nLines) { applyTibetanPlan(pl, 0.5); return; }
+      for (const lp of pl.lines) {
+        const resid = lp.target - m.lines[lp.idx].right;
+        if (Math.abs(resid) > 0.5 && lp.chars) lp.ls = Math.min(lp.cap, Math.max(0, lp.ls + resid / lp.chars));
+      }
+      applyTibetanPlan(pl);
+    });
+    // Phase 3: anything that still reflows is left unfilled rather than risk a broken layout.
+    const finals = units.map((u) => measureTibetanUnit(u));
+    finals.forEach((m, i) => { if (m.lines.length !== plans[i].nLines) clearTibetanPlan(units[i]); });
   }
 
   // Plain text of a verse in the given reading language ('' if that language
@@ -412,7 +585,7 @@ import Layout from '../layouts/Layout.astro';
   // to and its † are wrapped in one nowrap span so a line can never start with a
   // detached †: mobile Safari breaks before a lone caller even with U+2060 in
   // front (found on the iOS Simulator; headless Chrome didn't show it), because
-  // justifyTibetanTsheg()'s stretch space sits right there. A marker that
+  // the old per-tsheg stretch space sat right there (now removed). A marker that
   // follows punctuation instead of a syllable just gets the caller alone.
   const FN_MARK_RE = /([^་\s།<>]+་?)?\{\{fn:(\d+)\}\}/g;
   function withFootnoteCallers(html: string, b: VerseBlock): string {
@@ -427,8 +600,8 @@ import Layout from '../layouts/Layout.astro';
     if (lang === 'bo') {
       return withFootnoteCallers(
         b.bo.length > 1
-          ? b.bo.map((line) => `<div>${formatTibetanShads(justifyTibetanTsheg(line))}</div>`).join('')
-          : formatTibetanShads(justifyTibetanTsheg(b.bo[0])),
+          ? b.bo.map((line) => `<div>${formatTibetanShads(line)}</div>`).join('')
+          : formatTibetanShads(b.bo[0]),
         b,
       );
     }
@@ -491,7 +664,7 @@ import Layout from '../layouts/Layout.astro';
       if (b.paragraphStart) flush();
       let text: string;
       switch (lang) {
-        case 'bo': text = withFootnoteCallers(formatTibetanShads(justifyTibetanTsheg(b.bo.join(' '))), b); break;
+        case 'bo': text = withFootnoteCallers(formatTibetanShads(b.bo.join(' ')), b); break;
         case 'cmn': text = b.cmn; break;
         case 'hi': text = b.hi; break;
         case 'ne': text = b.ne; break;
@@ -572,6 +745,28 @@ import Layout from '../layouts/Layout.astro';
     (window as any).__modalAbort = abort;
     const { signal } = abort;
 
+    // Tibetan line filling (see fillTibetanLines above): measured after layout, so it is
+    // scheduled two frames after any render, and again when the modal's width, a font or a
+    // text setting changes.
+    let fillRaf = 0;
+    function scheduleFill() {
+      cancelAnimationFrame(fillRaf);
+      fillRaf = requestAnimationFrame(() => {
+        fillRaf = requestAnimationFrame(() => {
+          if (content!.offsetWidth) fillTibetanLines(content!);
+        });
+      });
+    }
+    let fillWidth = 0;
+    const fillObserver = new ResizeObserver(() => {
+      const w = content!.offsetWidth;
+      if (w !== fillWidth) { fillWidth = w; scheduleFill(); }
+    });
+    fillObserver.observe(content);
+    signal.addEventListener('abort', () => { fillObserver.disconnect(); cancelAnimationFrame(fillRaf); });
+    document.fonts?.addEventListener('loadingdone', scheduleFill, { signal });
+    window.addEventListener('ntb:text-settings-changed', () => setTimeout(scheduleFill, 60), { signal });
+
     function renderReadSection() {
       if (!openChapterEntry) return;
       const lang = getTextLang();
@@ -617,6 +812,7 @@ import Layout from '../layouts/Layout.astro';
       }
 
       applyVerseHighlight(); // re-render wiped #modal-blocks, so the highlight needs reapplying
+      scheduleFill();
     }
 
     // Read-along highlight: lights up the verse span/block matching the
@@ -843,7 +1039,7 @@ import Layout from '../layouts/Layout.astro';
           (s) => `
             <div style="margin-bottom:1.5rem">
               <h3 class="tibetan" style="color:#a38a1e;font-weight:700;font-size:calc(var(--reading-font-size,1.15rem) + 1pt);margin-bottom:.5rem">${formatTibetanShads(s.heading)}</h3>
-              ${s.paragraphs.map((p) => `<p class="tibetan tibetan-justify" style="margin-bottom:.75rem;font-size:var(--reading-font-size,1.15rem);line-height:2">${formatTibetanShads(justifyTibetanTsheg(p))}</p>`).join('')}
+              ${s.paragraphs.map((p) => `<p class="tibetan tibetan-justify" style="margin-bottom:.75rem;font-size:var(--reading-font-size,1.15rem);line-height:2">${formatTibetanShads(p)}</p>`).join('')}
             </div>`,
         )
         .join('');
@@ -880,6 +1076,7 @@ import Layout from '../layouts/Layout.astro';
           panel.classList.add('translate-y-0');
         });
       });
+      scheduleFill();
       modalOpen = true;
     }
 
@@ -910,7 +1107,7 @@ import Layout from '../layouts/Layout.astro';
           (s) => `
             <div style="margin-bottom:1.5rem">
               <h3 class="tibetan" style="color:#a38a1e;font-weight:700;font-size:calc(var(--reading-font-size,1.15rem) + 1pt);margin-bottom:.5rem">${formatTibetanShads(s.heading)}</h3>
-              ${s.paragraphs.map((p) => `<p class="tibetan tibetan-justify" style="margin-bottom:.75rem;font-size:var(--reading-font-size,1.15rem);line-height:2">${formatTibetanShads(justifyTibetanTsheg(p))}</p>`).join('')}
+              ${s.paragraphs.map((p) => `<p class="tibetan tibetan-justify" style="margin-bottom:.75rem;font-size:var(--reading-font-size,1.15rem);line-height:2">${formatTibetanShads(p)}</p>`).join('')}
             </div>`,
         )
         .join('');
@@ -939,6 +1136,7 @@ import Layout from '../layouts/Layout.astro';
           panel.classList.add('translate-y-0');
         });
       });
+      scheduleFill();
       modalOpen = true;
     }
 
@@ -1255,6 +1453,7 @@ import Layout from '../layouts/Layout.astro';
           panel.classList.add('translate-y-0');
         });
       });
+      scheduleFill();
       modalOpen = true;
 
       if (window.location.pathname !== `/${bookCode()}/${n}`) {
