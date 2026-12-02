@@ -4,7 +4,12 @@
   // routes). Audio is NOT here — it lives in the R2 bucket `ntb` on audio.<domain>.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ntb-all",
+  // John's Cloudflare account (the app was moved here from Brett's account, Dec 2026).
+  "account_id": "0a3ee4c1ed9742729358cd83ca9bf901",
   "compatibility_date": "2026-10-01",
   "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
-  "routes": [{ "pattern": "new-tibetan-bible.app", "custom_domain": true }]
+  "routes": [
+    { "pattern": "ntbgo.app", "custom_domain": true },
+    { "pattern": "www.ntbgo.app", "custom_domain": true }
+  ]
 }

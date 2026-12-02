@@ -5,8 +5,8 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  // Placeholder until the real domain is bought (new-tibetan-bible.app is the candidate).
-  site: 'https://new-tibetan-bible.app',
+  // The app's real domain (John owns it). new-tibetan-bible.app is the old temporary one.
+  site: 'https://ntbgo.app',
   // Default output is fully static — no SSR adapter (deploys to Cloudflare Pages as static).
   server: { port: 4418 },
   devToolbar: { enabled: false }, // its bar overlays the bottom of the screen and blocks taps on the player
