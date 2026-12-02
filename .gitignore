@@ -11,3 +11,5 @@ dist/
 audio-src/
 public/audio
 audio-hold/
+# per-book audio backup zips made by scripts/zip-audio.mjs (uploaded to a shared drive, not git)
+audio-backup/
